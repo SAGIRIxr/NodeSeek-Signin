@@ -1,0 +1,7 @@
+# 签到 / 通知必需
+curl_cffi
+requests
+
+# 账密登录、以及被 Cloudflare 挑战时取 cf_clearance 需要真实浏览器内核。
+# 仅用现成 Cookie 签到时可以不装（脚本会自动降级为纯 HTTP 请求）。
+cloakbrowser

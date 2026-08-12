@@ -18,16 +18,31 @@ jobs:
 
     steps:
       - name: 检出代码仓库
-        uses: actions/checkout@v3
-      
+        uses: actions/checkout@v4
+
       - name: 配置Python环境
-        uses: actions/setup-python@v2
+        uses: actions/setup-python@v5
         with:
-          python-version: '3.11.8'
+          python-version: '3.11'
 
       - name: 安装依赖包
+        run: pip install -r requirements.txt
+
+      # 浏览器内核用于：账密登录（NodeSeek 登录接口要前端算出的 x-integrity-token）
+      # 以及被 Cloudflare 挑战时取 cf_clearance。仅用 Cookie 签到可设仓库变量 NS_BROWSER=0 跳过。
+      - name: 缓存浏览器内核
+        if: vars.NS_BROWSER != '0'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cloakbrowser
+          key: cloakbrowser-${{ runner.os }}
+
+      - name: 预下载浏览器内核
+        if: vars.NS_BROWSER != '0'
         run: |
-          pip install curl_cffi requests
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-color-emoji fonts-freefont-ttf
+          python -m cloakbrowser install
 
       - name: 运行签到脚本
         env:
@@ -46,19 +61,28 @@ jobs:
           NS_PASS4: ${{ secrets.NS_PASS4 }}
           NS_USER5: ${{ secrets.NS_USER5 }}
           NS_PASS5: ${{ secrets.NS_PASS5 }}
-          
+
           # Cookie配置
           NS_COOKIE: ${{ vars.NS_COOKIE || secrets.NS_COOKIE }}
-          
+
           # 验证码配置
           SOLVER_TYPE: ${{ secrets.SOLVER_TYPE }}
           API_BASE_URL: ${{ secrets.API_BASE_URL }}
           CLIENTT_KEY: ${{ secrets.CLIENTT_KEY }}
-          
+
+          # 行为配置（可选，留空用默认值）
+          NS_RANDOM: ${{ vars.NS_RANDOM }}
+          NS_STATS_DAYS: ${{ vars.NS_STATS_DAYS }}
+          NS_RANDOM_DELAY: ${{ vars.NS_RANDOM_DELAY }}
+          NS_ACCOUNT_DELAY: ${{ vars.NS_ACCOUNT_DELAY }}
+          NS_IMPERSONATE: ${{ vars.NS_IMPERSONATE }}
+          NS_BROWSER: ${{ vars.NS_BROWSER }}
+          NS_PROXY: ${{ secrets.NS_PROXY }}
+
           # GitHub API配置
           GH_PAT: ${{ secrets.GH_PAT }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          
+
           # 通知推送配置
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_USER_ID: ${{ secrets.TG_USER_ID }}
